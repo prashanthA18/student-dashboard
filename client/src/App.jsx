@@ -7,17 +7,34 @@ import Board from './pages/Board';
 import Settings from './pages/Settings';
 import Login from './pages/Login';
 import { useApi } from './hooks/useApi';
+import { useAuth } from './hooks/useAuth';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 
-function ProtectedRoute({ currentUser, children }) {
+function ProtectedRoute({ currentUser, isLoading, children }) {
   const location = useLocation();
+  
+  if (isLoading) {
+    return (
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: '100vh',
+        fontSize: '18px',
+        color: '#666'
+      }}>
+        Loading...
+      </div>
+    );
+  }
+  
   if (!currentUser && !localStorage.getItem('focusgrid_token')) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
   return children;
 }
 
-function MainLayout({ boards, activeBoard, currentPage, setCurrentPage, setActiveBoard, currentUser, setCurrentUser, renderPage }) {
+function MainLayout({ boards, activeBoard, currentPage, setCurrentPage, setActiveBoard, currentUser, onLogout, renderPage }) {
   return (
     <div className="app-layout">
       <Sidebar
@@ -27,10 +44,7 @@ function MainLayout({ boards, activeBoard, currentPage, setCurrentPage, setActiv
         onNavigate={setCurrentPage}
         onBoardSelect={setActiveBoard}
         currentUser={currentUser}
-        onLogout={() => {
-          localStorage.removeItem('focusgrid_token');
-          setCurrentUser(null);
-        }}
+        onLogout={onLogout}
       />
       <div className="main-area">
         <Navbar currentPage={currentPage} currentUser={currentUser} />
@@ -45,20 +59,16 @@ function MainLayout({ boards, activeBoard, currentPage, setCurrentPage, setActiv
 
 function App() {
   const api = useApi();
-  const [currentUser, setCurrentUser] = useState(() => {
-    // Attempt to hydrate user from token (basic decode or simply verifying token exists)
-    // For a robust app, you'd hit a /me endpoint. For this demo, we'll just check if a token exists.
-    return localStorage.getItem('focusgrid_token') ? { name: 'User', role: 'Returning' } : null;
-  });
+  const { user, isLoading, login, logout } = useAuth();
   const [currentPage, setCurrentPage] = useState('dashboard');
   const [activeBoard, setActiveBoard] = useState('b1');
   const [boards, setBoards] = useState([]);
 
   useEffect(() => {
-    if (currentUser) {
+    if (user) {
       api.fetchBoards().then(setBoards);
     }
-  }, [currentUser]);
+  }, [user]);
 
   function renderPage() {
     switch (currentPage) {
@@ -73,22 +83,41 @@ function App() {
     }
   }
 
+  const handleLogout = () => {
+    logout();
+  };
+
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={
-          currentUser ? <Navigate to="/dashboard" replace /> : <Login api={api} onLogin={setCurrentUser} />
+          isLoading ? (
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              height: '100vh',
+              fontSize: '18px',
+              color: '#666'
+            }}>
+              Loading...
+            </div>
+          ) : user ? (
+            <Navigate to="/dashboard" replace />
+          ) : (
+            <Login api={api} onLogin={login} />
+          )
         } />
         <Route path="/*" element={
-          <ProtectedRoute currentUser={currentUser}>
+          <ProtectedRoute currentUser={user} isLoading={isLoading}>
             <MainLayout
               boards={boards}
               activeBoard={activeBoard}
               currentPage={currentPage}
               setCurrentPage={setCurrentPage}
               setActiveBoard={setActiveBoard}
-              currentUser={currentUser}
-              setCurrentUser={setCurrentUser}
+              currentUser={user}
+              onLogout={handleLogout}
               renderPage={renderPage}
             />
           </ProtectedRoute>

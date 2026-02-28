@@ -250,6 +250,18 @@ app.get('/api/users', authenticateToken, (req, res) => {
   res.json(users);
 });
 
+// Check if username exists
+app.post('/api/auth/check-username', (req, res) => {
+  const { username } = req.body;
+  if (!username) return res.status(400).json({ error: 'Username required' });
+
+  const user = users.find(u => u.name.toLowerCase() === username.toLowerCase());
+  res.json({ 
+    exists: !!user,
+    user: user || null
+  });
+});
+
 app.post('/api/auth/login', (req, res) => {
   const { username } = req.body;
   if (!username) return res.status(400).json({ error: 'Username required' });
@@ -300,6 +312,15 @@ app.post('/api/auth/google', (req, res) => {
 
   const token = jwt.sign({ id: user.id, role: user.role, name: user.name }, JWT_SECRET, { expiresIn: '24h' });
   res.json({ success: true, user, token });
+});
+
+// ─── Get Current User (Session Check) ────────────────────────
+app.get('/api/auth/me', authenticateToken, (req, res) => {
+  const user = users.find(u => u.id === req.user.id);
+  if (!user) {
+    return res.status(404).json({ error: 'User not found' });
+  }
+  res.json({ success: true, user });
 });
 
 // ─── AI Helpers ──────────────────────────────────────────────

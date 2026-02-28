@@ -2016,6 +2016,24 @@ select {
   background: #EBEBEB;
 }
 
+.westud-btn-secondary {
+  background: transparent;
+  color: #818cf8;
+  border: 1.5px solid #818cf8;
+  margin-top: 8px;
+}
+
+.westud-btn-secondary:hover:not(:disabled) {
+  background: rgba(129, 140, 248, 0.1);
+  border-color: #a78bfa;
+  transform: translateY(-2px);
+}
+
+.westud-btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .westud-error {
   color: #D32F2F;
   font-size: 13px;
